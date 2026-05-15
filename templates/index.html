@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — ScraperX{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-subtitle">Your e-commerce intelligence hub</p>
+  </div>
+  <a href="{{ url_for('main.scrape') }}" class="btn-primary" id="start-scraping-btn">
+    🕷️ Start Scraping
+  </a>
+</div>
+
+<!-- Stats Grid -->
+<div class="stats-grid">
+  <div class="stat-card" id="stat-total">
+    <div class="stat-icon">📦</div>
+    <div class="stat-value">{{ total }}</div>
+    <div class="stat-label">Total Products</div>
+  </div>
+  <div class="stat-card" id="stat-sources">
+    <div class="stat-icon">🌐</div>
+    <div class="stat-value">{{ sources|length }}</div>
+    <div class="stat-label">Data Sources</div>
+  </div>
+  <div class="stat-card" id="stat-ready">
+    <div class="stat-icon">✅</div>
+    <div class="stat-value">{{ "Ready" if total > 0 else "Empty" }}</div>
+    <div class="stat-label">DB Status</div>
+  </div>
+  <div class="stat-card" id="stat-export">
+    <div class="stat-icon">📊</div>
+    <a href="{{ url_for('main.export') }}" class="stat-link" id="export-all-link">Export All</a>
+    <div class="stat-label">Excel Export</div>
+  </div>
+</div>
+
+<!-- Source Breakdown -->
+{% if sources %}
+<div class="section-card" id="source-breakdown">
+  <h2 class="section-title">Source Breakdown</h2>
+  <div class="source-list">
+    {% for source, count in sources %}
+    <div class="source-row">
+      <span class="source-name">{{ source }}</span>
+      <div class="source-bar-wrap">
+        <div class="source-bar" style="width: {{ ((count / total) * 100)|int }}%"></div>
+      </div>
+      <span class="source-count">{{ count }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Recent Products -->
+{% if recent %}
+<div class="section-card" id="recent-products">
+  <div class="section-header">
+    <h2 class="section-title">Recently Scraped</h2>
+    <a href="{{ url_for('main.products') }}" class="view-all-link" id="view-all-link">View All →</a>
+  </div>
+  <div class="product-grid">
+    {% for p in recent %}
+    <a href="{{ url_for('main.product_detail', product_id=p.id) }}" class="product-card" id="product-card-{{ p.id }}">
+      <div class="card-img-wrap">
+        {% if p.image_url %}
+          <img src="{{ p.image_url }}" alt="{{ p.title }}" loading="lazy" onerror="this.src='https://via.placeholder.com/220x180?text=No+Image'" />
+        {% else %}
+          <div class="card-img-placeholder">🛍️</div>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        <div class="card-title">{{ p.title[:60] }}{% if p.title|length > 60 %}…{% endif %}</div>
+        <div class="card-meta">
+          <span class="badge-price">{{ p.price }}</span>
+          {% if p.rating and p.rating != 'N/A' %}
+            <span class="badge-rating">⭐ {{ p.rating }}</span>
+          {% endif %}
+        </div>
+        {% if p.category %}<div class="card-category">{{ p.category }}</div>{% endif %}
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% else %}
+<div class="empty-state" id="empty-state">
+  <div class="empty-icon">🕷️</div>
+  <h2>No products yet</h2>
+  <p>Head over to the Scrape page to pull your first dataset.</p>
+  <a href="{{ url_for('main.scrape') }}" class="btn-primary" id="go-scrape-btn">Go to Scrape</a>
+</div>
+{% endif %}
+{% endblock %}

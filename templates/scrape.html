@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Scrape — ScraperX{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">🕷️ Web Scraper</h1>
+    <p class="page-subtitle">Configure and launch a scrape job</p>
+  </div>
+</div>
+
+<!-- Progress Bar (shown when running) -->
+<div class="progress-panel" id="progress-panel" style="display:none;">
+  <div class="progress-label" id="progress-label">Starting…</div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+  </div>
+  <div class="progress-sub" id="progress-sub"></div>
+</div>
+
+<!-- Scrape Form -->
+<div class="section-card" id="scrape-form-card">
+  <form method="POST" action="{{ url_for('main.scrape') }}" id="scrape-form">
+
+    <div class="form-group" id="form-target">
+      <label class="form-label">Target Website</label>
+      <div class="target-cards" id="target-cards">
+        <label class="target-card" id="target-books">
+          <input type="radio" name="target" value="books" checked />
+          <div class="target-card-inner">
+            <div class="target-icon">📚</div>
+            <div class="target-name">Books to Scrape</div>
+            <div class="target-desc">books.toscrape.com — demo-safe, real book data with price, rating & description</div>
+          </div>
+        </label>
+        <label class="target-card" id="target-custom">
+          <input type="radio" name="target" value="custom" />
+          <div class="target-card-inner">
+            <div class="target-icon">🌐</div>
+            <div class="target-name">Custom URL</div>
+            <div class="target-desc">Enter any e-commerce page URL. Uses heuristic extraction.</div>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <div class="form-group" id="form-pages">
+      <label class="form-label" for="pages-input">Pages to Scrape <span class="form-hint">(max 10)</span></label>
+      <input type="number" name="pages" id="pages-input" value="3" min="1" max="10" class="form-input" />
+    </div>
+
+    <div class="form-group" id="form-custom-url" style="display:none;">
+      <label class="form-label" for="custom-url-input">Custom URL</label>
+      <input type="url" name="custom_url" id="custom-url-input" placeholder="https://example-store.com/products"
+             class="form-input" />
+    </div>
+
+    <div class="form-actions" id="form-actions">
+      {% if state.running %}
+        <button type="button" class="btn-primary" disabled id="scrape-running-btn">⏳ Scrape Running…</button>
+      {% else %}
+        <button type="submit" class="btn-primary" id="scrape-submit-btn">🚀 Launch Scrape</button>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Tips -->
+<div class="section-card" id="scrape-tips">
+  <h2 class="section-title">💡 Tips</h2>
+  <ul class="tips-list">
+    <li>Start with <strong>Books to Scrape</strong> — it's the most reliable demo source.</li>
+    <li>Custom URL uses JSON-LD schema detection and HTML heuristics as fallback.</li>
+    <li>Duplicate products (same title + source) are automatically skipped.</li>
+    <li>Each page takes ~2–5 seconds. Scraping 3 pages ≈ 60 books.</li>
+  </ul>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Toggle custom URL field
+document.querySelectorAll('input[name="target"]').forEach(radio => {
+  radio.addEventListener("change", () => {
+    const isCustom = document.querySelector('input[name="target"]:checked').value === "custom";
+    document.getElementById("form-custom-url").style.display = isCustom ? "block" : "none";
+    document.getElementById("form-pages").style.display      = isCustom ? "none"  : "block";
+  });
+});
+
+// Live progress polling
+function pollProgress() {
+  fetch("/scrape/status")
+    .then(r => r.json())
+    .then(data => {
+      const panel = document.getElementById("progress-panel");
+      const fill  = document.getElementById("progress-fill");
+      const label = document.getElementById("progress-label");
+      const sub   = document.getElementById("progress-sub");
+      const btn   = document.getElementById("scrape-submit-btn");
+
+      if (data.running || (data.done && data.count > 0)) {
+        panel.style.display = "block";
+      }
+
+      if (data.running) {
+        const pct = data.total > 0 ? Math.round((data.count / data.total) * 100) : 0;
+        fill.style.width = pct + "%";
+        label.textContent = data.total > 0
+          ? `Saving products… ${data.count} / ${data.total}`
+          : "Scraping in progress…";
+        sub.textContent = pct + "% complete";
+        if (btn) btn.disabled = true;
+        setTimeout(pollProgress, 1000);
+      } else if (data.done) {
+        fill.style.width = "100%";
+        label.textContent = data.error
+          ? "❌ Error: " + data.error
+          : `✅ Done! ${data.count} products saved.`;
+        sub.textContent = "";
+        if (btn) btn.disabled = false;
+      }
+    })
+    .catch(() => setTimeout(pollProgress, 3000));
+}
+
+// kick off polling on page load
+pollProgress();
+</script>
+{% endblock %}

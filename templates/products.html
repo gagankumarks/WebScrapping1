@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Products — ScraperX{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">
+      Products
+      {% if query %}<span class="query-badge">🔍 "{{ query }}"</span>{% endif %}
+    </h1>
+    <p class="page-subtitle">{{ pagination.total }} result{{ 's' if pagination.total != 1 }}</p>
+  </div>
+  <a href="{{ url_for('main.export', q=query, category=selected_category, source=selected_source) }}"
+     class="btn-secondary" id="export-filtered-btn">📊 Export Excel</a>
+</div>
+
+<!-- Search & Filters -->
+<div class="filters-bar" id="filters-bar">
+  <form method="GET" action="{{ url_for('main.products') }}" id="search-form">
+    <div class="filter-row">
+      <div class="search-wrap">
+        <input type="text" name="q" id="search-input"
+               placeholder="Search title, description, category…"
+               value="{{ query }}" autocomplete="off" />
+        <button type="submit" class="search-btn" id="search-submit-btn">🔍 Search</button>
+      </div>
+
+      <select name="category" id="category-filter" onchange="this.form.submit()">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if cat == selected_category %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+
+      <select name="source" id="source-filter" onchange="this.form.submit()">
+        <option value="">All Sources</option>
+        {% for src in sources %}
+          <option value="{{ src }}" {% if src == selected_source %}selected{% endif %}>{{ src }}</option>
+        {% endfor %}
+      </select>
+
+      <select name="sort" id="sort-select" onchange="this.form.submit()">
+        <option value="scraped_at" {% if sort_by == 'scraped_at' %}selected{% endif %}>Newest First</option>
+        <option value="title"      {% if sort_by == 'title'      %}selected{% endif %}>Title A→Z</option>
+        <option value="price"      {% if sort_by == 'price'      %}selected{% endif %}>Price ↑</option>
+        <option value="rating"     {% if sort_by == 'rating'     %}selected{% endif %}>Rating ↓</option>
+      </select>
+
+      {% if query or selected_category or selected_source %}
+        <a href="{{ url_for('main.products') }}" class="clear-filters-btn" id="clear-filters-btn">✕ Clear</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Results -->
+{% if products %}
+<div class="product-grid" id="products-grid">
+  {% for p in products %}
+  <a href="{{ url_for('main.product_detail', product_id=p.id) }}"
+     class="product-card" id="prod-{{ p.id }}">
+    <div class="card-img-wrap">
+      {% if p.image_url %}
+        <img src="{{ p.image_url }}" alt="{{ p.title }}" loading="lazy"
+             onerror="this.src='https://via.placeholder.com/220x180?text=No+Image'" />
+      {% else %}
+        <div class="card-img-placeholder">🛍️</div>
+      {% endif %}
+    </div>
+    <div class="card-body">
+      <div class="card-title">{{ p.title[:65] }}{% if p.title|length > 65 %}…{% endif %}</div>
+      <div class="card-meta">
+        <span class="badge-price">{{ p.price }}</span>
+        {% if p.rating and p.rating != 'N/A' %}
+          <span class="badge-rating">⭐ {{ p.rating }}</span>
+        {% endif %}
+        {% if p.reviews and p.reviews != 'N/A' %}
+          <span class="badge-reviews">{{ p.reviews }} reviews</span>
+        {% endif %}
+      </div>
+      {% if p.category %}<div class="card-category">{{ p.category }}</div>{% endif %}
+      <div class="card-source">{{ p.source_site }}</div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if pagination.pages > 1 %}
+<nav class="pagination" id="pagination-nav">
+  {% if pagination.has_prev %}
+    <a class="page-btn" href="{{ url_for('main.products', q=query, category=selected_category, source=selected_source, sort=sort_by, page=pagination.prev_num) }}" id="prev-page-btn">‹ Prev</a>
+  {% endif %}
+  {% for p_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+    {% if p_num %}
+      <a class="page-btn {% if p_num == pagination.page %}active{% endif %}"
+         href="{{ url_for('main.products', q=query, category=selected_category, source=selected_source, sort=sort_by, page=p_num) }}"
+         id="page-btn-{{ p_num }}">{{ p_num }}</a>
+    {% else %}
+      <span class="page-ellipsis">…</span>
+    {% endif %}
+  {% endfor %}
+  {% if pagination.has_next %}
+    <a class="page-btn" href="{{ url_for('main.products', q=query, category=selected_category, source=selected_source, sort=sort_by, page=pagination.next_num) }}" id="next-page-btn">Next ›</a>
+  {% endif %}
+</nav>
+{% endif %}
+
+{% else %}
+<div class="empty-state" id="no-results-state">
+  <div class="empty-icon">🔍</div>
+  <h2>No results found</h2>
+  <p>Try a different search term or <a href="{{ url_for('main.products') }}">clear filters</a>.</p>
+</div>
+{% endif %}
+
+{% endblock %}

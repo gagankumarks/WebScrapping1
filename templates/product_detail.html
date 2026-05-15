@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ product.title[:50] }} — ScraperX{% endblock %}
+
+{% block content %}
+<div class="breadcrumb" id="breadcrumb">
+  <a href="{{ url_for('main.products') }}">← Products</a>
+  {% if product.category %} / {{ product.category }}{% endif %}
+</div>
+
+<div class="detail-grid" id="product-detail-grid">
+  <!-- Left: Image -->
+  <div class="detail-image-wrap" id="detail-image-wrap">
+    {% if product.image_url %}
+      <img src="{{ product.image_url }}" alt="{{ product.title }}"
+           onerror="this.src='https://via.placeholder.com/400x350?text=No+Image'" />
+    {% else %}
+      <div class="detail-img-placeholder">🛍️</div>
+    {% endif %}
+  </div>
+
+  <!-- Right: Info -->
+  <div class="detail-info" id="detail-info">
+    <h1 class="detail-title" id="detail-title">{{ product.title }}</h1>
+
+    <div class="detail-badges" id="detail-badges">
+      {% if product.price and product.price != 'N/A' %}
+        <div class="detail-price" id="detail-price">{{ product.price }}</div>
+      {% endif %}
+      {% if product.rating and product.rating != 'N/A' %}
+        <div class="detail-rating" id="detail-rating">⭐ {{ product.rating }}</div>
+      {% endif %}
+      {% if product.reviews and product.reviews != 'N/A' %}
+        <div class="detail-reviews" id="detail-reviews">{{ product.reviews }} reviews</div>
+      {% endif %}
+    </div>
+
+    <div class="detail-meta-grid" id="detail-meta-grid">
+      {% if product.category %}
+      <div class="meta-item">
+        <span class="meta-label">Category</span>
+        <span class="meta-value">{{ product.category }}</span>
+      </div>
+      {% endif %}
+      <div class="meta-item">
+        <span class="meta-label">Source</span>
+        <span class="meta-value">{{ product.source_site }}</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Scraped At</span>
+        <span class="meta-value">{{ product.scraped_at.strftime('%Y-%m-%d %H:%M') if product.scraped_at else 'N/A' }}</span>
+      </div>
+    </div>
+
+    {% if product.description %}
+    <div class="detail-description" id="detail-description">
+      <h2>Description</h2>
+      <p>{{ product.description }}</p>
+    </div>
+    {% endif %}
+
+    <div class="detail-actions" id="detail-actions">
+      {% if product.product_url %}
+        <a href="{{ product.product_url }}" target="_blank" class="btn-primary" id="visit-product-btn">
+          🔗 View on Site
+        </a>
+      {% endif %}
+      <a href="{{ url_for('main.products') }}" class="btn-secondary" id="back-to-list-btn">← Back</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
